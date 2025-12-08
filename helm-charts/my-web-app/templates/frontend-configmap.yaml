@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "my-web-app.fullname" . }}-frontend
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "my-web-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+data:
+  default.conf.template: |
+    server {
+        listen {{ .Values.frontend.service.port }};
+        server_name localhost;
+
+        location / {
+            root /usr/share/nginx/html;
+            index index.html index.htm;
+
+            add_header Content-Type text/html;
+            sub_filter 'POD_NAME' '${POD_NAME}';
+            sub_filter_once on;
+        }
+    
+        location /api {
+            proxy_pass http://{{ include "my-web-app.fullname" . }}-backend:{{ .Values.backend.service.port }}/;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    
+        location /health {
+            proxy_pass http://{{ include "my-web-app.fullname" . }}-backend:{{ .Values.backend.service.port }}/healthz/live;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+    }
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Welcome to Nginx</title>
+    </head>
+    <body>
+    <h1>Welcome to Nginx!</h1>
+    <p>If you see this page, the Nginx web server is successfully configured.</p>
+    <p>Learn more about deploying and managing applications with Kubernetes in our comprehensive Kubernetes course.</p>
+    <p>THIS IS {{ .Release.Name }}! Pod Name: POD_NAME</p>
+    </body>
+    </html>

@@ -1,0 +1,27 @@
+1. Your test-app has been deployed successfully!
+
+2. The application consists of:
+   - Frontend (Nginx): {{ include "my-web-app.fullname" . }}-frontend
+   - Backend (Flask): {{ include "my-web-app.fullname" . }}-backend
+
+3. Access your application:
+{{- if .Values.ingress.enabled }}
+   Open your browser and visit: http://{{ .Values.ingress.host }}
+
+   Note: Make sure your DNS is configured to point {{ .Values.ingress.host }} to your ingress controller.
+{{- else }}
+   Ingress is disabled. To access your application:
+   
+   Frontend:
+   kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "my-web-app.fullname" . }}-frontend 8080:{{ .Values.frontend.service.port }}
+   Then visit: http://localhost:8080
+
+   Backend API:
+   kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "my-web-app.fullname" . }}-backend 5000:{{ .Values.backend.service.port }}
+   Then visit: http://localhost:5000/healthz/live
+{{- end }}
+
+4. Useful commands:
+   - Check pods: kubectl --namespace {{ .Release.Namespace }} get pods
+   - Check services: kubectl --namespace {{ .Release.Namespace }} get svc
+   - View logs: kubectl --namespace {{ .Release.Namespace }} logs -l app.kubernetes.io/name={{ include "my-web-app.name" . }}
